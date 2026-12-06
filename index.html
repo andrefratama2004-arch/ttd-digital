@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+
+  <!-- Keamanan Ketat: connect-src 'none' memastikan tanda tangan tidak pernah dikirim ke server mana pun -->
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self';"
+  />
+  <meta name="referrer" content="no-referrer" />
+
+  <title>TTD Digital — Pembuat Tanda Tangan PNG Transparan</title>
+  <meta
+    name="description"
+    content="Buat tanda tangan digital PNG transparan yang halus dan otomatis rapi (auto-crop) langsung di browser. Siap tempel ke Word, PDF, dan dokumen resmi."
+  />
+
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Dancing+Script:wght@600;700&family=Great+Vibes&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Sacramento&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="bg-glow bg-glow-1" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-2" aria-hidden="true"></div>
+
+  <!-- ================= NAVBAR ================= -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#" class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1">
+            <path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M15 5l4 4" stroke="#34d399" stroke-linecap="round" />
+          </svg>
+        </span>
+        <span>TTD<span class="accent">Digital</span></span>
+      </a>
+
+      <div class="security-pill" title="100% diproses lokal di browser tanpa upload server">
+        <span class="pill-dot"></span>
+        <span>100% Lokal &middot; PNG Transparan</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-wrap">
+    <!-- ================= INTRO ================= -->
+    <section class="intro">
+      <h1>Buat <span class="accent">Tanda Tangan Digital</span> PNG Transparan</h1>
+      <p>
+        Goreskan tanda tangan dengan efek pulpen halus (atau ketik nama otomatis), lalu unduh
+        sebagai <strong>PNG tanpa background</strong> yang sudah otomatis dipotong rapi—siap tempel ke Word &amp; PDF.
+      </p>
+    </section>
+
+    <!-- ================= WORKSPACE UTAMA ================= -->
+    <section class="workspace">
+      <!-- PANEL KIRI: PAPAN TANDA TANGAN -->
+      <div class="panel board-panel">
+        <div class="panel-head">
+          <div class="mode-tabs" role="tablist" aria-label="Mode tanda tangan">
+            <button type="button" class="tab-btn active" data-mode="draw" role="tab" aria-selected="true">
+              ✍️ Tulis Tangan
+            </button>
+            <button type="button" class="tab-btn" data-mode="type" role="tab" aria-selected="false">
+              ⌨️ Ketik Nama
+            </button>
+          </div>
+
+          <div class="board-tools">
+            <button type="button" class="tool-btn" id="undoBtn" disabled title="Batalkan goresan terakhir">
+              Undo
+            </button>
+            <button type="button" class="tool-btn" id="redoBtn" disabled title="Ulangi goresan">
+              Redo
+            </button>
+            <button type="button" class="tool-btn danger" id="clearBtn" disabled title="Hapus papan">
+              Bersihkan
+            </button>
+          </div>
+        </div>
+
+        <!-- Area Kanvas -->
+        <div class="canvas-stage paper-mode" id="canvasStage">
+          <canvas id="signCanvas"></canvas>
+          <div class="guide-line" id="guideLine" aria-hidden="true"></div>
+          <div class="canvas-placeholder" id="canvasPlaceholder">
+            Tanda tangan di sini menggunakan mouse, touchpad, atau jari
+          </div>
+        </div>
+
+        <!-- Bar Bawah Kanvas -->
+        <div class="board-footer">
+          <div class="view-toggles">
+            <label class="toggle-chip">
+              <input type="checkbox" id="guideCheck" checked />
+              <span>Garis bantu</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" id="checkerCheck" />
+              <span>Latar transparan</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" id="autoCropCheck" checked />
+              <span>Auto-crop rapi</span>
+            </label>
+          </div>
+
+          <div class="export-group">
+            <button type="button" class="btn btn-secondary" id="downloadSvgBtn" disabled>
+              Unduh SVG
+            </button>
+            <button type="button" class="btn btn-primary" id="downloadPngBtn" disabled>
+              Unduh PNG Transparan &darr;
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL KANAN: PENGATURAN -->
+      <aside class="panel controls-panel">
+        <h2>Pengaturan Tinta</h2>
+
+        <!-- Warna Tinta -->
+        <div class="control-group">
+          <label class="control-label">Warna Tinta</label>
+          <div class="color-row">
+            <button type="button" class="color-swatch active" data-color="#0f172a" style="--sw:#0f172a" aria-label="Hitam Pekat"></button>
+            <button type="button" class="color-swatch" data-color="#1d4ed8" style="--sw:#1d4ed8" aria-label="Biru Pulpen"></button>
+            <button type="button" class="color-swatch" data-color="#1e3a8a" style="--sw:#1e3a8a" aria-label="Biru Navy"></button>
+            <button type="button" class="color-swatch" data-color="#b91c1c" style="--sw:#b91c1c" aria-label="Merah Stempel"></button>
+            <button type="button" class="color-swatch" data-color="#ffffff" style="--sw:#ffffff" aria-label="Putih (untuk dokumen gelap)"></button>
+            <input type="color" id="customColor" class="color-picker" value="#0f172a" title="Pilih warna bebas" />
+          </div>
+        </div>
+
+        <!-- KONTROL MODE GAMBAR -->
+        <div id="drawControls" class="mode-controls">
+          <div class="slider-group">
+            <div class="label-row">
+              <label for="penSize" class="control-label">Ketebalan Pulpen</label>
+              <span class="slider-val" id="penSizeVal">3.2px</span>
+            </div>
+            <input type="range" id="penSize" min="1.5" max="8" step="0.1" value="3.2" />
+          </div>
+
+          <div class="control-group">
+            <label class="toggle-box">
+              <input type="checkbox" id="pressureCheck" checked />
+              <div>
+                <strong>Efek Pulpen Tinta Alami</strong>
+                <span>Goresan cepat sedikit lebih tipis seperti pulpen asli</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- KONTROL MODE KETIK -->
+        <div id="typeControls" class="mode-controls hidden">
+          <div class="control-group">
+            <label for="typedName" class="control-label">Ketik Nama / Inisial</label>
+            <input
+              type="text"
+              id="typedName"
+              class="text-input"
+              value="Andre Fratama"
+              maxlength="40"
+              placeholder="Ketik namamu di sini..."
+            />
+          </div>
+
+          <div class="control-group">
+            <label class="control-label">Gaya Tanda Tangan</label>
+            <div class="font-grid" id="fontGrid">
+              <button type="button" class="font-btn active" data-font="'Great Vibes', cursive" style="font-family:'Great Vibes', cursive">
+                Elegan
+              </button>
+              <button type="button" class="font-btn" data-font="'Dancing Script', cursive" style="font-family:'Dancing Script', cursive">
+                Modern
+              </button>
+              <button type="button" class="font-btn" data-font="'Sacramento', cursive" style="font-family:'Sacramento', cursive">
+                Klasik
+              </button>
+              <button type="button" class="font-btn" data-font="'Caveat', cursive" style="font-family:'Caveat', cursive">
+                Santai
+              </button>
+            </div>
+          </div>
+
+          <div class="slider-group">
+            <div class="label-row">
+              <label for="typeSize" class="control-label">Ukuran Huruf</label>
+              <span class="slider-val" id="typeSizeVal">86px</span>
+            </div>
+            <input type="range" id="typeSize" min="48" max="140" value="86" />
+          </div>
+
+          <div class="slider-group">
+            <div class="label-row">
+              <label for="typeSlant" class="control-label">Kemiringan</label>
+              <span class="slider-val" id="typeSlantVal">-6&deg;</span>
+            </div>
+            <input type="range" id="typeSlant" min="-20" max="15" value="-6" />
+          </div>
+        </div>
+
+        <!-- Info Ringkas -->
+        <div class="tip-box">
+          <strong>Tips tempel ke Word / PDF:</strong>
+          <p>
+            Aktifkan <em>Auto-crop rapi</em> lalu unduh <strong>PNG Transparan</strong>. Di Microsoft Word,
+            pilih gambar &rarr; <em>Wrap Text</em> &rarr; <em>In Front of Text</em> agar bisa digeser bebas di atas garis tanda tangan.
+          </p>
+        </div>
+      </aside>
+    </section>
+
+    <!-- ================= KEUNGGULAN ================= -->
+    <section class="feature-grid" aria-label="Keunggulan TTD Digital">
+      <div class="feat-card">
+        <div class="feat-icon">🔒</div>
+        <h3>100% Privasi di Perangkat</h3>
+        <p>
+          Tanda tanganmu tidak pernah disimpan atau dikirim ke server mana pun. Semua diproses langsung di browser.
+        </p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon">✂️</div>
+        <h3>Auto-Crop Otomatis</h3>
+        <p>
+          Ruang kosong di sekitar tanda tangan otomatis dipangkas sehingga langsung pas ditempel ke surat atau proposal.
+        </p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon">✨</div>
+        <h3>Resolusi Tajam (HiDPI)</h3>
+        <p>
+          Dirender pada resolusi tinggi sehingga hasil PNG &amp; SVG tetap tajam, tidak pecah saat dicetak di kertas A4.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>
+        Proyek #2 dari tantangan 100 Web &amp; APK &mdash; dibuat oleh
+        <a href="https://andrefratama2004-arch.github.io/portofolio/" target="_blank" rel="noopener">
+          Andre Fratama
+        </a>
+      </p>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
